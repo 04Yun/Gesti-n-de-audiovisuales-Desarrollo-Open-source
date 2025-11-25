@@ -1,0 +1,21 @@
+Ejecutar el programa:
+
+python app.py
+
+
+Para que Python pueda "hablar" con MySQL, necesitas instalar una librería:
+
+Abre la terminal (o CMD/PowerShell).
+
+Ejecuta este comando:
+
+
+pip install mysql-connector-python
+
+
+Asegúrate de que el servidor de MySQL (WAMP, XAMPP, o MySQL Workbench) esté activo antes de ejecutar la aplicación.
+
+
+
+
+xd

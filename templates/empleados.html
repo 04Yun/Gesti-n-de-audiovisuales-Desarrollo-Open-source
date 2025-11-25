@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Gestión de Empleados</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <header>
+        <h1>Sistema de Gestión</h1>
+        <div>
+            Bienvenido, {{ session.get('usuario') }} |
+            <a href="{{ url_for('logout') }}" style="color:white; text-decoration:none;">Cerrar sesión</a>
+        </div>
+    </header>
+
+    <nav>
+        <ul>
+            <li><a href="{{ url_for('menu_admin') }}">← Volver al Menú Principal</a></li>
+        </ul>
+    </nav>
+
+    <main class="container mt-4">
+        <h2>Gestión de Empleados</h2>
+        <hr>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}" role="alert">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        
+        <div class="card p-4 shadow-sm mb-5">
+            <h4 class="card-title">Nuevo Empleado</h4>
+            <form method="POST" action="{{ url_for('crud_empleados') }}">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label for="nombre" class="form-label">Nombre</label>
+                        <input type="text" class="form-control" id="nombre" name="nombre" required>
+                    </div>
+                    <div class="col-md-3">
+                        <label for="cedula" class="form-label">Cédula</label>
+                        <input type="text" class="form-control" id="cedula" name="cedula" required placeholder="Ej: 000-0000000-0">
+                    </div>
+                    <div class="col-md-3">
+                        <label for="tanda_labor" class="form-label">Tanda Labor</label>
+                        <select class="form-select" id="tanda_labor" name="tanda_labor" required>
+                            <option value="" disabled selected>Seleccione</option>
+                            {% for tanda in tandas_labor %}
+                                <option value="{{ tanda }}">{{ tanda }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label for="fecha_ingreso" class="form-label">Fecha Ingreso</label>
+                        <input type="date" class="form-control" id="fecha_ingreso" name="fecha_ingreso" required>
+                    </div>
+                    
+                    <div class="col-md-3">
+                        <label for="estado" class="form-label">Estado</label>
+                        <select class="form-select" id="estado" name="estado" required>
+                            <option value="Activo">Activo</option>
+                            <option value="Inactivo">Inactivo</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3 d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary w-100" style="background-color: #007bff;">GUARDAR</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <h4>Listado de Empleados</h4>
+        <!-- Barra de búsqueda -->
+<form method="GET" action="{{ url_for('crud_empleados') }}" class="row g-3 mb-4">
+    <div class="col-md-4">
+        <input type="text" name="buscar" class="form-control" placeholder="Buscar por nombre o cédula..." value="{{ request.args.get('buscar', '') }}">
+    </div>
+    <div class="col-md-3">
+        <select name="tanda_labor" class="form-select">
+            <option value="">-- Todas las tandas --</option>
+            {% for tanda in tandas_labor %}
+                <option value="{{ tanda }}" {% if request.args.get('tanda_labor') == tanda %}selected{% endif %}>{{ tanda }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-md-2">
+        <input type="date" name="fecha_ingreso" class="form-control" value="{{ request.args.get('fecha_ingreso', '') }}">
+    </div>
+    <div class="col-md-2">
+        <select name="estado" class="form-select">
+            <option value="">-- Todos los estados --</option>
+            <option value="Activo" {% if request.args.get('estado') == 'Activo' %}selected{% endif %}>Activo</option>
+            <option value="Inactivo" {% if request.args.get('estado') == 'Inactivo' %}selected{% endif %}>Inactivo</option>
+        </select>
+    </div>
+    <div class="col-md-1 d-flex align-items-end">
+        <button type="submit" class="btn btn-outline-primary w-100" style="background-color: #007bff; color: white;">Buscar</button>
+    </div>
+</form>
+        <div class="table-responsive">
+            <table class="table table-striped table-hover mt-3">
+                <thead class="table-dark" style="background-color: #004aad;">
+                    <tr>
+                        <th>ID</th>
+                        <th>Nombre</th>
+                        <th>Cédula</th>
+                        <th>Tanda Labor</th>
+                        <th>Fecha Ingreso</th>
+                        <th>Estado</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for empleado in empleados %}
+                    <tr>
+                        <td>{{ empleado.id_empleado }}</td>
+                        <td>{{ empleado.nombre }}</td>
+                        <td>{{ empleado.cedula }}</td>
+                        <td>{{ empleado.tanda_labor }}</td>
+                        <td>{{ empleado.fecha_ingreso }}</td>
+                        <td><span class="badge bg-{{ 'success' if empleado.estado == 'Activo' else 'danger' }}">{{ empleado.estado }}</span></td>
+                        <td>
+                            <button type="button" class="btn btn-sm btn-warning me-2" data-bs-toggle="modal" data-bs-target="#editModal{{ empleado.id_empleado }}">
+                                Editar
+                            </button>
+                            <button type="button" class="btn btn-sm btn-danger" data-bs-toggle="modal" data-bs-target="#deleteModal{{ empleado.id_empleado }}">
+                                Borrar
+                            </button>
+                        </td>
+                    </tr>
+
+                    <div class="modal fade" id="editModal{{ empleado.id_empleado }}" tabindex="-1" aria-labelledby="editModalLabel" aria-hidden="true">
+                        <div class="modal-dialog modal-lg">
+                            <div class="modal-content">
+                                <div class="modal-header">
+                                    <h5 class="modal-title" id="editModalLabel">Editar Empleado #{{ empleado.id_empleado }}</h5>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                </div>
+                                <form method="POST" action="{{ url_for('actualizar_empleado', id_empleado=empleado.id_empleado) }}">
+                                    <div class="modal-body row g-3">
+                                        <div class="col-md-6">
+                                            <label for="edit_nombre" class="form-label">Nombre</label>
+                                            <input type="text" class="form-control" id="edit_nombre" name="nombre" value="{{ empleado.nombre }}" required>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <label for="edit_cedula" class="form-label">Cédula</label>
+                                            <input type="text" class="form-control" id="edit_cedula" name="cedula" value="{{ empleado.cedula }}" required>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <label for="edit_tanda_labor" class="form-label">Tanda Labor</label>
+                                            <select class="form-select" id="edit_tanda_labor" name="tanda_labor" required>
+                                                {% for tanda in tandas_labor %}
+                                                    <option value="{{ tanda }}" {% if tanda == empleado.tanda_labor %} selected {% endif %}>{{ tanda }}</option>
+                                                {% endfor %}
+                                            </select>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <label for="edit_fecha_ingreso" class="form-label">Fecha Ingreso</label>
+                                            <input type="date" class="form-control" id="edit_fecha_ingreso" name="fecha_ingreso" value="{{ empleado.fecha_ingreso }}" required>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <label for="edit_estado" class="form-label">Estado</label>
+                                            <select class="form-select" id="edit_estado" name="estado" required>
+                                                <option value="Activo" {% if empleado.estado == 'Activo' %} selected {% endif %}>Activo</option>
+                                                <option value="Inactivo" {% if empleado.estado == 'Inactivo' %} selected {% endif %}>Inactivo</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                                        <button type="submit" class="btn btn-primary">Guardar Cambios</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="modal fade" id="deleteModal{{ empleado.id_empleado }}" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
+                        <div class="modal-dialog">
+                            <div class="modal-content">
+                                <div class="modal-header">
+                                    <h5 class="modal-title" id="deleteModalLabel">Confirmar Borrado</h5>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                </div>
+                                <div class="modal-body">
+                                    ¿Estás seguro de que quieres eliminar al Empleado **{{ empleado.nombre }}** (ID: {{ empleado.id_empleado }})?
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">No, Cancelar</button>
+                                    <form method="POST" action="{{ url_for('borrar_empleado', id_empleado=empleado.id_empleado) }}">
+                                        <button type="submit" class="btn btn-danger">Sí, Borrar</button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        {% if not empleados %}
+            <p class="text-center text-muted">No hay Empleados registrados.</p>
+        {% endif %}
+
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

@@ -1,0 +1,49 @@
+<div class="modal fade" id="editModal{{ marca.id_marca }}" tabindex="-1" aria-labelledby="editModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="editModalLabel">Editar Marca #{{ marca.id_marca }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="POST" action="{{ url_for('actualizar_marca', id_marca=marca.id_marca) }}">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="edit_descripcion" class="form-label">Descripción</label>
+                        <input type="text" class="form-control" id="edit_descripcion" name="descripcion" value="{{ marca.descripcion }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="edit_estado" class="form-label">Estado</label>
+                        <select class="form-select" id="edit_estado" name="estado" required>
+                            <option value="Activo" {% if marca.estado == 'Activo' %} selected {% endif %}>Activo</option>
+                            <option value="Inactivo" {% if marca.estado == 'Inactivo' %} selected {% endif %}>Inactivo</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Guardar Cambios</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="deleteModal{{ marca.id_marca }}" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="deleteModalLabel">Confirmar Borrado</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                ¿Estás seguro de que quieres eliminar la Marca **{{ marca.descripcion }}** (ID: {{ marca.id_marca }})?
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">No, Cancelar</button>
+                <form method="POST" action="{{ url_for('borrar_marca', id_marca=marca.id_marca) }}">
+                    <button type="submit" class="btn btn-danger">Sí, Borrar</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

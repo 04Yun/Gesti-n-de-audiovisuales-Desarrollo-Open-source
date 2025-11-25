@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Gestión de Marcas</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <header>
+        <h1>Sistema de Gestión</h1>
+        <div>
+            Bienvenido, {{ session.get('usuario') }} |
+            <a href="{{ url_for('logout') }}" style="color:white; text-decoration:none;">Cerrar sesión</a>
+        </div>
+    </header>
+
+    <nav>
+        <ul>
+            <li><a href="{{ url_for('menu_admin') }}">← Volver al Menú Principal</a></li>
+        </ul>
+    </nav>
+
+    <main class="container mt-4">
+        <h2>Gestión de Marcas</h2>
+        <hr>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}" role="alert">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        
+        <div class="card p-4 shadow-sm mb-5">
+            <h4 class="card-title">Nueva Marca</h4>
+            <form method="POST" action="{{ url_for('crud_marcas') }}">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="descripcion" class="form-label">Descripción</label>
+                        <input type="text" class="form-control" id="descripcion" name="descripcion" required>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <label for="estado" class="form-label">Estado</label>
+                        <select class="form-select" id="estado" name="estado" required>
+                            <option value="Activo">Activo</option>
+                            <option value="Inactivo">Inactivo</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3 mb-3 d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary w-100" style="background-color: #007bff;">GUARDAR</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <h4>Listado de Marcas</h4>
+        <!-- Barra de búsqueda -->
+<form method="GET" action="{{ url_for('crud_marcas') }}" class="row g-3 mb-4">
+    <div class="col-md-6">
+        <input type="text" name="descripcion" class="form-control" placeholder="Buscar por descripción..." value="{{ request.args.get('descripcion', '') }}">
+    </div>
+    <div class="col-md-3">
+        <select name="estado" class="form-select">
+            <option value="">-- Todos los estados --</option>
+            <option value="Activo" {% if request.args.get('estado') == 'Activo' %}selected{% endif %}>Activo</option>
+            <option value="Inactivo" {% if request.args.get('estado') == 'Inactivo' %}selected{% endif %}>Inactivo</option>
+        </select>
+    </div>
+    <div class="col-md-3 d-flex align-items-end">
+        <button type="submit"  class="btn btn-outline-primary w-100" style="background-color: #007bff; color: white;">Buscar</button>
+    </div>
+</form>
+        <table class="table table-striped table-hover mt-3">
+            <thead class="table-dark" style="background-color: #004aad;">
+                <tr>
+                    <th>ID</th>
+                    <th>Descripción</th>
+                    <th>Estado</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for marca in marcas %}
+                <tr>
+                    <td>{{ marca.id_marca }}</td>
+                    <td>{{ marca.descripcion }}</td>
+                    <td><span class="badge bg-{{ 'success' if marca.estado == 'Activo' else 'danger' }}">{{ marca.estado }}</span></td>
+                    <td>
+                        <button type="button" class="btn btn-sm btn-warning me-2" data-bs-toggle="modal" data-bs-target="#editModal{{ marca.id_marca }}">
+                            Editar
+                        </button>
+                        <button type="button" class="btn btn-sm btn-danger" data-bs-toggle="modal" data-bs-target="#deleteModal{{ marca.id_marca }}">
+                            Borrar
+                        </button>
+                    </td>
+                </tr>
+
+                <div class="modal fade" id="editModal{{ marca.id_marca }}" tabindex="-1" aria-labelledby="editModalLabel" aria-hidden="true">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title" id="editModalLabel">Editar Marca #{{ marca.id_marca }}</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                            </div>
+                            <form method="POST" action="{{ url_for('actualizar_marca', id_marca=marca.id_marca) }}">
+                                <div class="modal-body">
+                                    <div class="mb-3">
+                                        <label for="edit_descripcion" class="form-label">Descripción</label>
+                                        <input type="text" class="form-control" id="edit_descripcion" name="descripcion" value="{{ marca.descripcion }}" required>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label for="edit_estado" class="form-label">Estado</label>
+                                        <select class="form-select" id="edit_estado" name="estado" required>
+                                            <option value="Activo" {% if marca.estado == 'Activo' %} selected {% endif %}>Activo</option>
+                                            <option value="Inactivo" {% if marca.estado == 'Inactivo' %} selected {% endif %}>Inactivo</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                                    <button type="submit" class="btn btn-primary">Guardar Cambios</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal fade" id="deleteModal{{ marca.id_marca }}" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title" id="deleteModalLabel">Confirmar Borrado</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                            </div>
+                            <div class="modal-body">
+                                ¿Estás seguro de que quieres eliminar la Marca **{{ marca.descripcion }}** (ID: {{ marca.id_marca }})?
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">No, Cancelar</button>
+                                <form method="POST" action="{{ url_for('borrar_marca', id_marca=marca.id_marca) }}">
+                                    <button type="submit" class="btn btn-danger">Sí, Borrar</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                {% endfor %}
+            </tbody>
+        </table>
+        
+        {% if not marcas %}
+            <p class="text-center text-muted">No hay Marcas registradas.</p>
+        {% endif %}
+
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

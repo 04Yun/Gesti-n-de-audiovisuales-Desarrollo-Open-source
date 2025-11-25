@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Menú Principal</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <header>
+        <h1>Sistema de Gestión</h1>
+        <div>
+            Bienvenido, {{ usuario }} |
+            <a href="{{ url_for('logout') }}" style="color:white; text-decoration:none;">Cerrar sesión</a>
+        </div>
+    </header>
+
+    <div class="container mt-3">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}" role="alert">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+    </div>
+
+    <nav>
+        <ul>
+            <li><a href="#">Gestión de Equipos</a>
+                <ul>
+                    <li><a href="{{ url_for('crud_tipo_equipo') }}">Tipos de Equipo</a></li> 
+                    <li><a href="{{ url_for('crud_marcas') }}">Marcas</a></li>
+                    <li><a href="{{ url_for('crud_modelos') }}">Modelos</a></li>
+                </ul>
+            </li>
+            <li><a href="#">Tecnologías</a>
+                <ul>
+                    <li><a href="{{ url_for('crud_tecnologias') }}">Conexión</a></li>
+                </ul>
+            </li>
+            <li><a href="#">Personas y Transacciones</a>
+                <ul>
+                    <li><a href="{{ url_for('crud_usuarios') }}">Gestión de Usuarios</a></li>
+                    <li><a href="{{ url_for('crud_empleados') }}">Gestión de Empleados</a></li>
+                </ul>
+            </li>
+            <li><a href="#">Inventario</a>
+                <ul>
+                    <li><a href="{{ url_for('crud_equipos') }}">Gestión de Equipos</a></li>
+                </ul>
+            </li>
+        </ul>
+    </nav>
+
+    <main style="padding:40px;">
+        <h2>Panel Principal</h2>
+        <p>Seleccione una opción del menú para comenzar la gestión de los datos.</p>
+    </main>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

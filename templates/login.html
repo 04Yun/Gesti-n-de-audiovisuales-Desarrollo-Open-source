@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Inicio de sesión</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+
+<body>
+  <div class="wrapper">
+      
+      <h1>Login</h1>
+
+      <!-- Mensajes flash -->
+      <div class="container mt-3">
+          {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+              {% for category, message in messages %}
+                <div class="alert alert-{{ category }}">{{ message }}</div>
+              {% endfor %}
+            {% endif %}
+          {% endwith %}
+      </div>
+
+      <form method="POST" action="{{ url_for('login') }}">
+        
+        <div>
+          <label for="usuario-input">
+            <span>@</span>
+          </label>
+          <input type="text" name="usuario" id="usuario-input" placeholder="Usuario" required>
+        </div>
+
+        <div>
+          <label for="clave-input">
+            <svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 -960 960 960" width="24">
+              <path d="M240-80q-33 0-56.5-23.5T160-160v-400q0-33 23.5-56.5T240-640h40v-80q0-83 
+              58.5-141.5T480-920q83 0 141.5 58.5T680-720v80h40q33 0 56.5 23.5T800-560v400q0 33-23.5 
+              56.5T720-80H240Zm240-200q33 0 56.5-23.5T560-360q0-33-23.5-56.5T480-440q-33 
+              0-56.5 23.5T400-360q0 33 23.5 56.5T480-280ZM360-640h240v-80q0-50-35-85t-85-35q-50 
+              0-85 35t-35 85v80Z"/>
+            </svg>
+          </label>
+          <input type="password" name="clave" id="clave-input" placeholder="Contraseña" required>
+        </div>
+
+        <button type="submit">Login</button>
+      </form>
+
+      <p>Nuevo aquí? <a href="{{ url_for('registro') }}">Crear cuenta nueva</a></p>
+
+  </div>
+</body>
+</html>
