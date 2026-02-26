@@ -1,15 +1,19 @@
-
-from flask import Flask, render_template, request, redirect, url_for, session, flash
+from flask import Flask, render_template, request, redirect, url_for, session, flash, make_response
 from datetime import datetime
-import database 
+import database
 import re
+import pdfkit
 import mysql.connector
 from database import get_connection
+
 
 app = Flask(__name__)
 app.secret_key = 'clave_secreta_segura' 
 
 USUARIO = {"usuario": "admin", "clave": "1234"}
+
+path_wkhtmltopdf = r'C:\Program Files\wkhtmltopdf\bin\wkhtmltopdf.exe' 
+config = pdfkit.configuration(wkhtmltopdf=path_wkhtmltopdf)
 
 # --- RUTAS PRINCIPALES ---
 
@@ -52,6 +56,7 @@ def login():
         # Login correcto
         session['usuario'] = user['usuario']
         session['rol'] = user['id_rol']
+        session['id_usuario'] = user['id_usuario']
 
         flash("Inicio de sesión exitoso.", "success")
 
@@ -145,7 +150,55 @@ def menu_cliente():
     if session.get('rol') != 3:
         flash("Acceso denegado.", "danger")
         return redirect(url_for('login'))
-    return render_template('menu_cliente.html', usuario=session['usuario'])
+    
+    id_usuario = session.get('id_usuario')
+    usuario = session.get('usuario')
+    
+    conn = get_connection()
+    cursor = conn.cursor(dictionary=True)
+    
+    # Contar préstamos activos del usuario
+    cursor.execute("""
+        SELECT COUNT(*) as total 
+        FROM renta_devolucion 
+        WHERE id_usuario = %s 
+        AND fecha_devolucion IS NULL
+    """, (id_usuario,))
+    prestamos_activos = cursor.fetchall()[0]['total']
+    
+    # Contar equipos disponibles
+    cursor.execute("""
+        SELECT COUNT(*) as total 
+        FROM equipo 
+        WHERE estado = 'Disponible'
+    """)
+    equipos_disponibles = cursor.fetchall()[0]['total']
+    
+    # Obtener préstamos activos con detalles
+    cursor.execute("""
+        SELECT r.*, 
+            e.descripcion AS equipo_nombre, 
+            e.numero_serial AS numero_serial
+        FROM renta_devolucion r
+        JOIN equipo e ON r.id_equipo = e.id_equipo
+        WHERE r.id_usuario = %s 
+        AND r.fecha_devolucion IS NULL
+        ORDER BY r.fecha_prestamo DESC
+    """, (id_usuario,))
+    prestamos = cursor.fetchall()
+    
+    cursor.close()
+    conn.close()
+    
+    # Determinar estado de cuenta
+    estado_cuenta = "Al día" if prestamos_activos == 0 else "Activo"
+    
+    return render_template('menu_cliente.html', 
+                        usuario=usuario,
+                        prestamos_activos=prestamos_activos,
+                        equipos_disponibles=equipos_disponibles,
+                        estado_cuenta=estado_cuenta,
+                        prestamos=prestamos)
 
 @app.route('/menu')
 def menu_general():
@@ -159,7 +212,193 @@ def logout():
     session.pop('usuario', None)
     return redirect(url_for('login'))
 
+@app.route('/cliente/equipos_disponibles')
+def equipos_disponibles_cliente():
+    if session.get('rol') != 3:
+        return redirect(url_for('login'))
 
+    conn = get_connection()
+    cursor = conn.cursor(dictionary=True)
+
+    cursor.execute("""
+        SELECT * FROM equipo 
+        WHERE estado = 'Disponible'
+        ORDER BY id_equipo DESC
+    """)
+    
+    equipos = cursor.fetchall()
+    cursor.close()
+    conn.close()
+
+    return render_template('cliente_equipos_disponibles.html', equipos=equipos)
+@app.route('/cliente/solicitar_prestamo/<int:id_equipo>', methods=['POST'])
+def solicitar_prestamo(id_equipo):
+    if session.get('rol') != 3:
+        return redirect(url_for('login'))
+
+    id_usuario = session.get('id_usuario')  # Debes guardar id en sesión al hacer login
+    id_empleado = 1  # Admin asignado; luego se podrá escoger automáticamente
+
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    try:
+        # Insertar préstamo
+        cursor.execute("""
+            INSERT INTO renta_devolucion
+            (id_empleado, id_equipo, id_usuario, fecha_prestamo, estado)
+            VALUES (%s, %s, %s, NOW(), 'Prestado')
+        """, (id_empleado, id_equipo, id_usuario))
+
+        cursor.execute("""
+            UPDATE equipo SET estado = 'Prestado'
+            WHERE id_equipo = %s
+        """, (id_equipo,))
+
+        conn.commit()
+        flash("Préstamo registrado exitosamente.", "success")
+
+        conn.commit()
+        flash("Préstamo registrado exitosamente.", "success")
+    
+    except Exception as e:
+        flash(f"Error: {e}", "danger")
+
+    finally:
+        cursor.close()
+        conn.close()
+
+    return redirect(url_for('menu_cliente'))
+
+@app.route('/cliente/mis_prestamos')
+def mis_prestamos():
+    if session.get('rol') != 3:
+        return redirect(url_for('login'))
+
+    id_usuario = session.get('id_usuario')
+
+    if not id_usuario:
+        flash("Error: sesión expirada o usuario no identificado.", "danger")
+        return redirect(url_for('login'))
+
+    conn = get_connection()
+    cursor = conn.cursor(dictionary=True)
+
+    cursor.execute("""
+    SELECT r.*, e.descripcion AS equipo_nombre
+    FROM renta_devolucion r
+    JOIN equipo e ON r.id_equipo = e.id_equipo
+    WHERE r.id_usuario = %s AND r.estado = 'Prestado'
+""", (id_usuario,))
+
+    prestamos = cursor.fetchall()
+    cursor.close()
+    conn.close()
+
+    return render_template('cliente_mis_prestamos.html', prestamos=prestamos)
+@app.route('/cliente/devolver_equipo/<int:id_prestamo>', methods=['POST'])
+def devolver_equipo(id_prestamo):
+    if session.get('rol') != 3:
+        return redirect(url_for('login'))
+
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    try:
+        # 1. Obtener equipo asociado
+        cursor.execute("""
+            SELECT id_equipo FROM renta_devolucion 
+            WHERE id_prestamo = %s
+        """, (id_prestamo,))
+        result = cursor.fetchone()
+
+        if not result:
+            flash("Préstamo no encontrado.", "danger")
+            return redirect(url_for('mis_prestamos'))
+
+        id_equipo = result[0]
+
+        # 2. Actualizar devolución
+        cursor.execute("""
+            UPDATE renta_devolucion
+            SET fecha_devolucion = NOW(), estado = 'Devuelto'
+            WHERE id_prestamo = %s
+        """, (id_prestamo,))
+
+        # 3. Cambiar estado del equipo
+        cursor.execute("""
+            UPDATE equipo SET estado = 'Disponible'
+            WHERE id_equipo = %s
+        """, (id_equipo,))
+
+        conn.commit()
+        flash("Equipo devuelto correctamente.", "success")
+
+    except Exception as e:
+        flash(f"Error al devolver: {e}", "danger")
+
+    finally:
+        cursor.close()
+        conn.close()
+
+    return redirect(url_for('mis_prestamos'))
+@app.route('/cliente/historial_prestamos')
+def historial_prestamos():
+    if session.get('rol') != 3:
+        return redirect(url_for('login'))
+
+    id_usuario = session.get('id_usuario')
+
+    conn = get_connection()
+    cursor = conn.cursor(dictionary=True)
+
+    cursor.execute("""
+        SELECT r.*, 
+            e.descripcion AS equipo_nombre,
+            e.numero_serial AS numero_serial
+        FROM renta_devolucion r
+        JOIN equipo e ON r.id_equipo = e.id_equipo
+        WHERE r.id_usuario = %s
+        ORDER BY r.fecha_prestamo DESC
+    """, (id_usuario,))
+
+    prestamos = cursor.fetchall()
+
+    cursor.close()
+    conn.close()
+
+    return render_template('cliente_historial_prestamos.html', prestamos=prestamos)
+
+@app.route('/admin/prestamos')
+def admin_prestamos():
+    if session.get('rol') != 1:
+        return redirect(url_for('login'))
+
+    conn = get_connection()
+    cursor = conn.cursor(dictionary=True)
+
+    cursor.execute("""
+        SELECT r.id_prestamo,
+            u.nombre AS usuario,
+            COALESCE(m.descripcion, e.descripcion) AS equipo,
+            e.numero_serial,
+            r.fecha_prestamo,
+            r.fecha_devolucion,
+            r.estado,
+            r.comentario
+        FROM renta_devolucion r
+        JOIN usuario u ON r.id_usuario = u.id_usuario
+        JOIN equipo e ON r.id_equipo = e.id_equipo
+        LEFT JOIN modelo m ON e.id_modelo = m.id_modelo
+        ORDER BY r.fecha_prestamo DESC
+    """)
+
+
+    prestamos = cursor.fetchall()
+    cursor.close()
+    conn.close()
+
+    return render_template('admin_prestamos.html', prestamos=prestamos)
 
 # --- CRUD 1: GESTIÓN DE MARCAS (/marcas) ---
 
@@ -954,47 +1193,54 @@ def actualizar_empleado(id_empleado):
 
 
 
-##### CRUD 7 EQUIPOS #####
 
+##### CRUD EQUIPOS #####
 @app.route('/equipos', methods=['GET', 'POST'])
 def crud_equipos():
-    if 'usuario' not in session: return redirect(url_for('login'))
+    if 'usuario' not in session:
+        return redirect(url_for('login'))
 
+    # Obtener catálogos
     tipos = database.get_tipos_equipo()
     marcas = database.get_marcas()
     modelos = database.get_modelos()
     tecnologias = database.get_tecnologias()
 
+    # IDs válidos (en STRING)
     ids_tipos_validos = {str(t['id_tipo_equipo']) for t in tipos}
     ids_marcas_validas = {str(m['id_marca']) for m in marcas}
     ids_modelos_validos = {str(m['id_modelo']) for m in modelos}
     ids_tecnologias_validas = {str(t['id_tecnologia']) for t in tecnologias}
-    
-    estados_equipo = ['Disponible', 'En Alquiler', 'Dañado']
 
+    estados_equipo = ['Disponible', 'Prestado', 'Mantenimiento', 'Inactivo']
+
+    # ============================
+    #          POST INSERT
+    # ============================
     if request.method == 'POST':
         no_serie = request.form.get('no_serie', '').strip()
         descripcion = request.form.get('descripcion', '').strip()
-        id_tipo = request.form.get('id_tipo') 
+
+        # Nombres coherentes con HTML
+        id_tipo = request.form.get('id_tipo_equipo')
         id_marca = request.form.get('id_marca')
         id_modelo = request.form.get('id_modelo')
-        id_tec = request.form.get('id_tec')
+        id_tec = request.form.get('id_tecnologia')
         estado = request.form.get('estado')
-        
+
         errores = []
 
- 
+        # Validaciones
         if not no_serie:
             errores.append("El Número de Serie es obligatorio.")
         elif len(no_serie) > 50:
             errores.append("El Número de Serie no puede exceder los 50 caracteres.")
-            
-   
+
         if not descripcion:
             errores.append("La descripción del equipo es obligatoria.")
         elif len(descripcion) > 150:
             errores.append("La descripción no puede exceder los 150 caracteres.")
-            
+
         if id_tipo not in ids_tipos_validos:
             errores.append("Debe seleccionar un Tipo de Equipo válido.")
         if id_marca not in ids_marcas_validas:
@@ -1003,46 +1249,39 @@ def crud_equipos():
             errores.append("Debe seleccionar un Modelo válido.")
         if id_tec not in ids_tecnologias_validas:
             errores.append("Debe seleccionar una Tecnología válida.")
-            
         if estado not in estados_equipo:
-            errores.append("El estado del equipo seleccionado no es válido.")
-            
-        
+            errores.append("El estado seleccionado no es válido.")
+
+        # Resultado
         if errores:
             for error in errores:
                 flash(error, 'danger')
         else:
-            exito, mensaje = database.insertar_equipo(no_serie, descripcion, id_tipo, id_marca, id_modelo, id_tec, estado)
+            exito, mensaje = database.insertar_equipo(
+                no_serie, descripcion, id_tipo, id_marca, id_modelo, id_tec, estado
+            )
             flash(mensaje, 'success' if exito else 'danger')
 
         return redirect(url_for('crud_equipos'))
 
+    # ============================
+    #          GET LISTADO
+    # ============================
+    buscar = request.args.get('buscar', '').strip()
+    id_tipo_equipo = request.args.get('id_tipo_equipo', type=int)
+    id_marca_filtro = request.args.get('id_marca', type=int)
+    id_modelo_filtro = request.args.get('id_modelo', type=int)
+    estado_filtro = request.args.get('estado', '').strip()
 
-    equipos = database.get_equipos()
-    
-    tipos_map = {t['id_tipo_equipo']: t['descripcion'] for t in tipos}
-    marcas_map = {m['id_marca']: m['descripcion'] for m in marcas}
-    modelos_map = {m['id_modelo']: m['descripcion'] for m in modelos}
-    tecnologias_map = {t['id_tecnologia']: t['descripcion'] for t in tecnologias}
-    
-    for equipo in equipos:
-        equipo['nombre_tipo'] = tipos_map.get(equipo['id_tipo_equipo'], 'N/A')
-        equipo['nombre_marca'] = marcas_map.get(equipo['id_marca'], 'N/A')
-        equipo['nombre_modelo'] = modelos_map.get(equipo['id_modelo'], 'N/A')
-        equipo['nombre_tec'] = tecnologias_map.get(equipo['id_tecnologia'], 'N/A')
-    
     conn = get_connection()
     cursor = conn.cursor(dictionary=True)
 
-    buscar = request.args.get('buscar', '')
-    id_tipo_equipo = request.args.get('id_tipo_equipo', type=int)
-    id_marca = request.args.get('id_marca', type=int)
-    id_modelo = request.args.get('id_modelo', type=int)
-    estado = request.args.get('estado', '')
-
     query = """
-        SELECT e.*, t.descripcion AS nombre_tipo, m.descripcion AS nombre_marca,
-               mo.descripcion AS nombre_modelo, tec.descripcion AS nombre_tecnologia
+        SELECT e.*, 
+            t.descripcion AS nombre_tipo,
+            m.descripcion AS nombre_marca,
+            mo.descripcion AS nombre_modelo,
+            tec.descripcion AS nombre_tecnologia
         FROM equipo e
         LEFT JOIN tipo_equipo t ON e.id_tipo_equipo = t.id_tipo_equipo
         LEFT JOIN marca m ON e.id_marca = m.id_marca
@@ -1050,23 +1289,28 @@ def crud_equipos():
         LEFT JOIN tecnologia_conexion tec ON e.id_tecnologia = tec.id_tecnologia
         WHERE 1=1
     """
+
     params = []
 
     if buscar:
-        query += " AND (e.descripcion LIKE %s OR e.no_serie LIKE %s)"
+        query += " AND (e.descripcion LIKE %s OR e.numero_serial LIKE %s)"
         params.extend([f"%{buscar}%", f"%{buscar}%"])
+
     if id_tipo_equipo:
         query += " AND e.id_tipo_equipo = %s"
         params.append(id_tipo_equipo)
-    if id_marca:
+
+    if id_marca_filtro:
         query += " AND e.id_marca = %s"
-        params.append(id_marca)
-    if id_modelo:
+        params.append(id_marca_filtro)
+
+    if id_modelo_filtro:
         query += " AND e.id_modelo = %s"
-        params.append(id_modelo)
-    if estado:
+        params.append(id_modelo_filtro)
+
+    if estado_filtro:
         query += " AND e.estado = %s"
-        params.append(estado)
+        params.append(estado_filtro)
 
     query += " ORDER BY e.id_equipo DESC"
 
@@ -1076,8 +1320,15 @@ def crud_equipos():
     cursor.close()
     conn.close()
 
-    return render_template('equipos.html', equipos=equipos, tipos=tipos, marcas=marcas,
-                           modelos=modelos, tecnologias=tecnologias, estados_equipo=estados_equipo)
+    return render_template(
+        'equipos.html',
+        equipos=equipos,
+        tipos=tipos,
+        marcas=marcas,
+        modelos=modelos,
+        tecnologias=tecnologias,
+        estados_equipo=estados_equipo
+    )
 
 @app.route('/borrar_equipo/<int:id_equipo>', methods=['POST'])
 def borrar_equipo(id_equipo):
@@ -1151,6 +1402,87 @@ def actualizar_equipo(id_equipo):
     return redirect(url_for('crud_equipos'))
 
 
+@app.route('/reporte_equipos_pdf')
+def reporte_equipos_pdf():
+    if 'usuario' not in session: return redirect(url_for('login'))
+    
+
+    equipos = database.get_equipos()
+    marcas = database.get_marcas()
+    modelos = database.get_modelos()
+    
+
+    marcas_map = {m['id_marca']: m['descripcion'] for m in marcas}
+    modelos_map = {m['id_modelo']: m['descripcion'] for m in modelos}
+    
+    for equipo in equipos:
+        equipo['nombre_marca'] = marcas_map.get(equipo['id_marca'], 'N/A')
+        equipo['nombre_modelo'] = modelos_map.get(equipo['id_modelo'], 'N/A')
+    
+
+    html_reporte = render_template('reporte_equipos.html', 
+                                    equipos=equipos,
+                                    fecha_generacion=datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
+
+
+    try:
+
+        pdf = pdfkit.from_string(html_reporte, False, configuration=config)
+        
+
+        response = make_response(pdf)
+        response.headers['Content-Type'] = 'application/pdf'
+        response.headers['Content-Disposition'] = 'inline; filename=Reporte_Equipos.pdf'
+        return response
+
+    except IOError:
+        flash("Error al generar el PDF: La configuración de wkhtmltopdf es incorrecta.", 'danger')
+        return redirect(url_for('menu'))
+
+@app.route('/reporte_prestamos_pdf')
+def reporte_prestamos_pdf():
+    if 'usuario' not in session:
+        return redirect(url_for('login'))
+
+    conn = get_connection()
+    cursor = conn.cursor(dictionary=True)
+
+    cursor.execute("""
+        SELECT r.id_prestamo,
+            u.nombre AS usuario,
+            COALESCE(m.descripcion, e.descripcion) AS equipo,
+            e.numero_serial,
+            r.fecha_prestamo,
+            r.fecha_devolucion,
+            r.estado,
+            r.comentario
+        FROM renta_devolucion r
+        JOIN usuario u ON r.id_usuario = u.id_usuario
+        JOIN equipo e ON r.id_equipo = e.id_equipo
+        LEFT JOIN modelo m ON e.id_modelo = m.id_modelo
+        ORDER BY r.fecha_prestamo DESC
+    """)
+
+    prestamos = cursor.fetchall()
+
+    cursor.close()
+    conn.close()
+
+    # Renderizar HTML del reporte
+    html = render_template(
+        'reporte_prestamos.html',
+        prestamos=prestamos,
+        fecha=datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    )
+
+    # Crear PDF
+    pdf = pdfkit.from_string(html, False, configuration=config)
+
+    response = make_response(pdf)
+    response.headers['Content-Type'] = 'application/pdf'
+    response.headers['Content-Disposition'] = 'inline; filename=Reporte_Prestamos.pdf'
+    return response
+
 
 if __name__ == '__main__':
     app.run(debug=True)
@@ -1159,13 +1491,5 @@ if __name__ == '__main__':
 
 
 
-# --- PLACEHOLDER para las otras rutas de CRUD (Corregido) ---
 
-
-
-
-
-
-
-
-
+# app.py (Añadir la nueva ruta de reporte)

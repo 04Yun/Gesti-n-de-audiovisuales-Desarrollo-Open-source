@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Préstamos Registrados{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>Registro de Préstamos</h2>
+
+
+    <div class="d-flex align-items-center gap-2">
+
+        <!-- BOTÓN VOLVER (mismas clases que antes + icono SVG) -->
+        <a class="btn btn-secondary d-flex align-items-center" href="{{ url_for('menu_admin') }}">
+            <span class="me-2">
+                <svg xmlns="http://www.w3.org/2000/svg" height="20px" viewBox="0 -960 960 960" width="20px" fill="white">
+                    <path d="M360.48-191.63 72.35-480l288.13-288.13 63.89 63.65L245.91-525.5h642.22v91H245.91l179.22 178.98-64.65 63.89Z"/>
+                </svg>
+            </span>
+            Volver
+        </a>
+
+        <!-- BOTÓN GENERAR PDF (mismas clases que antes + svg rojo) -->
+        <a href="{{ url_for('reporte_prestamos_pdf') }}"
+           target="_blank"
+           class="btn btn-danger d-flex align-items-center">
+
+            <span class="me-2">
+                <svg xmlns="http://www.w3.org/2000/svg" height="20px" viewBox="0 -960 960 960" width="20px" fill="white">
+                    <path d="M202.96-57.11 139.3-122l112.5-112.5h-87.37v-91h242.03v242.02h-91v-86.37L202.96-57.11Zm283.5-14.76V-405.5H151.87v-391.63q0-37.78 26.61-64.39t64.39-26.61h320.48l244.78 244.78v480.48q0 37.78-26.61 64.39t-64.39 26.61H486.46Zm30.67-525.26h200l-200-200 200 200-200-200v200Z"/>
+                </svg>
+            </span>
+
+            Generar Reporte PDF
+        </a>
+
+    </div>
+</div>
+
+
+
+{% if prestamos %}
+<div class="table-responsive">
+    <table class="table table-bordered align-middle">
+        <thead class="table-light">
+            <tr>
+                <th>#</th>
+                <th>Usuario</th>
+                <th>Equipo</th>
+                <th>Número Serial</th>
+                <th>Fecha Préstamo</th>
+                <th>Fecha Devolución</th>
+                <th>Estado</th>
+                <th>Comentario</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for p in prestamos %}
+            <tr>
+                <td>{{ loop.index }}</td>
+                <td>{{ p.usuario }}</td>
+                <td>{{ p.equipo }}</td>
+                <td>{{ p.numero_serial }}</td>
+                <td>{{ p.fecha_prestamo }}</td>
+                <td>{{ p.fecha_devolucion if p.fecha_devolucion else '-' }}</td>
+                <td>{{ p.estado }}</td>
+                <td>{{ p.comentario if p.comentario else '-' }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="alert alert-info">No hay préstamos registrados.</div>
+{% endif %}
+{% endblock %}

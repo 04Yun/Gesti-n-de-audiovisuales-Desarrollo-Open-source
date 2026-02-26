@@ -360,30 +360,60 @@ def get_equipos():
     try:
         conn = get_connection()
         cursor = conn.cursor(dictionary=True)
-        cursor.execute("SELECT * FROM equipo")
+        cursor.execute("""
+            SELECT 
+                e.*,
+                t.descripcion AS nombre_tipo,
+                m.descripcion AS nombre_marca,
+                mo.descripcion AS nombre_modelo,
+                tec.descripcion AS nombre_tecnologia
+            FROM equipo e
+            LEFT JOIN tipo_equipo t ON e.id_tipo_equipo = t.id_tipo_equipo
+            LEFT JOIN marca m ON e.id_marca = m.id_marca
+            LEFT JOIN modelo mo ON e.id_modelo = mo.id_modelo
+            LEFT JOIN tecnologia_conexion tec ON e.id_tecnologia = tec.id_tecnologia
+            ORDER BY e.id_equipo DESC
+        """)
         resultados = cursor.fetchall()
         cursor.close()
         conn.close()
         return resultados
+
     except Exception as e:
         print("Error get_equipos:", e)
         return []
-
+    
 def insertar_equipo(no_serie, descripcion, id_tipo, id_marca, id_modelo, id_tec, estado):
     try:
         conn = get_connection()
         cursor = conn.cursor()
-        sql = """INSERT INTO equipo 
-                 (no_serie, descripcion, id_tipo_equipo, id_marca, id_modelo, id_tecnologia, estado)
-                 VALUES (%s, %s, %s, %s, %s, %s, %s)"""
-        cursor.execute(sql, (no_serie, descripcion, id_tipo, id_marca, id_modelo, id_tec, estado))
+
+        sql = """
+            INSERT INTO equipo (
+                numero_serial,
+                descripcion,
+                id_tipo_equipo,
+                id_marca,
+                id_modelo,
+                id_tecnologia,
+                estado
+            ) VALUES (%s, %s, %s, %s, %s, %s, %s)
+        """
+
+        valores = (no_serie, descripcion, id_tipo, id_marca, id_modelo, id_tec, estado)
+
+        cursor.execute(sql, valores)
         conn.commit()
+
         cursor.close()
         conn.close()
-        return True, f"Equipo '{no_serie}' guardado con éxito"
-    except Exception as e:
-        return False, f"Error al insertar equipo: {e}"
 
+        return True, "Equipo registrado exitosamente."
+
+    except Exception as e:
+        print("Error insertar_equipo:", e)
+        return False, f"Error al registrar el equipo: {e}"
+    
 def actualizar_equipo(id_equipo, no_serie, descripcion, id_tipo, id_marca, id_modelo, id_tec, estado):
     try:
         conn = get_connection()

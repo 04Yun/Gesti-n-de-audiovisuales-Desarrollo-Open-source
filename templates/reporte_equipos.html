@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>REPORTE DE EQUIPOS - UNAPEC</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 30px; }
+        h1 { text-align: center; color: #0056b3; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+        th { background-color: #f2f2f2; }
+    </style>
+</head>
+<body>
+    <h1>Reporte de Equipos Activos</h1>
+    <p>Fecha de Generación: {{ fecha_generacion }}</p>
+    
+    <table>
+        <thead>
+            <tr>
+                <th>No. Serie</th>
+                <th>Descripción</th>
+                <th>Marca</th>
+                <th>Modelo</th>
+                <th>Estado</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for equipo in equipos %}
+            <tr>
+                <td>{{ equipo.no_serie }}</td>
+                <td>{{ equipo.descripcion }}</td>
+                <td>{{ equipo.nombre_marca }}</td>
+                <td>{{ equipo.nombre_modelo }}</td>
+                <td>{{ equipo.estado }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</body>
+</html>

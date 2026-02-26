@@ -35,10 +35,10 @@
         <a href="{{ url_for('menu_admin') }}" class="active"><i class="fas fa-home"></i> Inicio</a>
         <a href="{{ url_for('crud_tipo_equipo') }}"><i class="fas fa-laptop"></i> Equipos</a>
         <a href="{{ url_for('crud_tecnologias') }}"><i class="fas fa-wifi"></i> Tecnologías</a>
-        <a href="#"><i class="fas fa-handshake"></i> Transacciones</a>
+        <a href="{{ url_for('admin_prestamos') }}"><i class="fas fa-handshake"></i> Préstamos</a>
         <a href="{{ url_for('crud_equipos') }}"  ><i class="fas fa-box"></i> Inventario</a>
-        <a href="#"><i class="fas fa-hand-holding"></i> Alquiler</a>
-        <a href="#"><i class="fas fa-undo"></i> Devolución</a>
+
+
 
     
     </nav>
@@ -65,18 +65,15 @@
             <div class="quick-access">
                 <h2><i class="fas fa-bolt"></i> Acceso Rápido</h2>
                 <div class="quick-buttons">
-                    <a href="#" class="quick-btn">
+                    <a href="{{ url_for('admin_prestamos') }}" class="quick-btn">
                         <i class="fas fa-plus-circle"></i>
                         <span>Nuevo Préstamo</span>
                     </a>
-                    <a href="#" class="quick-btn">
+                    <a href="{{ url_for('admin_prestamos') }}" class="quick-btn">
                         <i class="fas fa-undo-alt"></i>
                         <span>Procesar Devolución</span>
                     </a>
-                    <a href="#" class="quick-btn">
-                        <i class="fas fa-clipboard-list"></i>
-                        <span>Ver Reportes</span>
-                    </a>
+
                     <a href="#" class="quick-btn">
                         <i class="fas fa-search"></i>
                         <span>Buscar Equipo</span>

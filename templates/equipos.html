@@ -8,312 +8,410 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
-<!-- Hero Header -->
-        <div class="login-btn">
-            <a class="user-btn" href="{{ url_for('logout') }}">
-                <i class="fas fa-user-circle"></i> {{ usuario }} | Cerrar sesión
-            </a>
-        </div>
-        <div class="hero-header">
-            <div class="hero-overlay"></div>
 
-            <div class="hero-content">
-                <h1>Gestión de audiovisuales</h1>
-                <p>Préstamo y Devolución de Equipos</p>
+<!-- Header -->
+<div class="login-btn">
+    <a class="user-btn" href="{{ url_for('logout') }}">
+        <i class="fas fa-user-circle"></i> {{ usuario }} | Cerrar sesión
+    </a>
+</div>
+
+<div class="hero-header">
+    <div class="hero-overlay"></div>
+    <div class="hero-content">
+        <h1>Gestión de audiovisuales</h1>
+        <p>Préstamo y Devolución de Equipos</p>
+    </div>
+</div>
+
+<nav class="top-nav">
+    <a href="{{ url_for('menu_admin') }}"><i class="fas fa-home"></i> Inicio</a>
+    <a href="{{ url_for('crud_tipo_equipo') }}"><i class="fas fa-laptop"></i> Equipos</a>
+    <a href="{{ url_for('crud_tecnologias') }}"><i class="fas fa-wifi"></i> Tecnologías</a>
+    <a href="{{ url_for('admin_prestamos') }}"><i class="fas fa-handshake"></i> Préstamos</a>
+    <a href="{{ url_for('crud_equipos') }}" class="active"><i class="fas fa-box"></i> Inventario</a>
+</nav>
+
+
+<main class="container mt-4">
+    <h2>Gestión de Equipos</h2>
+
+    <div class="d-flex align-items-center gap-2">
+        <a href="{{ url_for('reporte_equipos_pdf') }}" target="_blank" class="btn btn-danger d-flex align-items-center">
+            <span class="me-2">
+                <svg xmlns="http://www.w3.org/2000/svg" height="20px" width="20px" viewBox="0 -960 960 960" fill="white">
+                    <path d="M202.96-57.11 139.3-122l112.5-112.5h-87.37v-91h242.03v242.02h-91v-86.37L202.96-57.11Zm283.5-14.76V-405.5H151.87v-391.63q0-37.78 26.61-64.39t64.39-26.61h320.48l244.78 244.78v480.48q0 37.78-26.61 64.39t-64.39 26.61H486.46Zm30.67-525.26h200l-200-200 200 200-200-200v200Z"/>
+                </svg>
+            </span>
+            Generar Reporte PDF
+        </a>
+    </div>
+
+    <hr>
+
+    <!-- FLASH MESSAGES -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category }}">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+<!-- FORMULARIO NUEVO EQUIPO -->
+<div class="card p-4 shadow-sm mb-5">
+    <h4 class="card-title">Nuevo Equipo</h4>
+    <form method="POST" action="{{ url_for('crud_equipos') }}">
+
+        <div class="row g-3">
+
+            <div class="col-md-3">
+                <label class="form-label">No. de Serie</label>
+                <input type="text" class="form-control" name="no_serie" required>
             </div>
+
+            <div class="col-md-5">
+                <label class="form-label">Descripción</label>
+                <input type="text" class="form-control" name="descripcion" required>
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label">Tipo de Equipo</label>
+                <select class="form-select" name="id_tipo_equipo" required>
+                    <option value="" disabled selected>Seleccione</option>
+                    {% for tipo in tipos %}
+                        <option value="{{ tipo.id_tipo_equipo }}">{{ tipo.descripcion }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-md-3">
+                <label class="form-label">Marca</label>
+                <select class="form-select" name="id_marca" required>
+                    <option value="" disabled selected>Seleccione</option>
+                    {% for marca in marcas %}
+                        <option value="{{ marca.id_marca }}">{{ marca.descripcion }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-md-3">
+                <label class="form-label">Modelo</label>
+                <select class="form-select" name="id_modelo" required>
+                    <option value="" disabled selected>Seleccione</option>
+                    {% for modelo in modelos %}
+                        <option value="{{ modelo.id_modelo }}">{{ modelo.descripcion }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-md-3">
+                <label class="form-label">Tecnología</label>
+                <select class="form-select" name="id_tecnologia" required>
+                    <option value="" disabled selected>Seleccione</option>
+                    {% for tec in tecnologias %}
+                        <option value="{{ tec.id_tecnologia }}">{{ tec.descripcion }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-md-3">
+                <label class="form-label">Estado</label>
+                <select class="form-select" name="estado" required>
+                    <option value="" disabled selected>Seleccione</option>
+                    {% for estado in estados_equipo %}
+                        <option value="{{ estado }}">{{ estado }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-md-12 d-flex justify-content-end">
+                <button class="btn btn-primary w-25">GUARDAR EQUIPO</button>
+            </div>
+
+        </div>
+    </form>
+</div>
+
+
+    <h4>Listado de Equipos</h4>
+
+    <!-- BUSCADOR -->
+    <form method="GET" action="{{ url_for('crud_equipos') }}" class="row g-3 mb-4">
+
+        <div class="col-md-4">
+            <input type="text" name="buscar" class="form-control"
+                   placeholder="Buscar por descripción o número de serie..."
+                   value="{{ request.args.get('buscar', '') }}">
         </div>
 
-    <nav class="top-nav">
-    
-        <a href="{{ url_for('menu_admin') }}" ><i class="fas fa-home"></i> Inicio</>
-        <a href="{{ url_for('crud_tipo_equipo') }}" ><i class="fas fa-laptop"></i> Equipos</a>
-        <a href="{{ url_for('crud_tecnologias') }}"><i class="fas fa-wifi"></i> Tecnologías</a>
-        <a href="#"><i class="fas fa-handshake"></i> Transacciones</a>
-        <a href="{{ url_for('crud_equipos') }}" class="active" ><i class="fas fa-box"></i> Inventario</a>
-        <a href="#"><i class="fas fa-hand-holding"></i> Alquiler</a>
-        <a href="#"><i class="fas fa-undo"></i> Devolución</a>
-
-    
-    </nav>
-
-    
-
-    <main class="container mt-4">
-        <h2>Gestión de Equipos</h2>
-        <hr>
-
-        {% with messages = get_flashed_messages(with_categories=true) %}
-            {% if messages %}
-                {% for category, message in messages %}
-                    <div class="alert alert-{{ category }}" role="alert">{{ message }}</div>
+        <div class="col-md-2">
+            <select name="id_tipo_equipo" class="form-select">
+                <option value="">-- Todos los tipos --</option>
+                {% for tipo in tipos %}
+                    <option value="{{ tipo.id_tipo_equipo }}"
+                        {% if request.args.get('id_tipo_equipo')|int == tipo.id_tipo_equipo %}selected{% endif %}>
+                        {{ tipo.descripcion }}
+                    </option>
                 {% endfor %}
-            {% endif %}
-        {% endwith %}
-        
-        <div class="card p-4 shadow-sm mb-5">
-            <h4 class="card-title">Nuevo Equipo</h4>
-            <form method="POST" action="{{ url_for('crud_equipos') }}">
-                <div class="row g-3">
-                    
-                    <div class="col-md-3">
-                        <label for="no_serie" class="form-label">No. de Serie</label>
-                        <input type="text" class="form-control" id="no_serie" name="no_serie" required>
-                    </div>
-                    <div class="col-md-5">
-                        <label for="descripcion" class="form-label">Descripción</label>
-                        <input type="text" class="form-control" id="descripcion" name="descripcion" required>
-                    </div>
-                    <div class="col-md-4">
-                        <label for="id_tipo_equipo" class="form-label">Tipo de Equipo</label>
-                        <select class="form-select" id="id_tipo_equipo" name="id_tipo_equipo" required>
-                            <option value="" disabled selected>Seleccione</option>
-                            {% for tipo in tipos %}
-                                <option value="{{ tipo.id_tipo_equipo }}">{{ tipo.descripcion }}</option>
-                            {% endfor %}
-                        </select>
-                    </div>
+            </select>
+        </div>
 
-                    <div class="col-md-3">
-                        <label for="id_marca" class="form-label">Marca</label>
-                        <select class="form-select" id="id_marca" name="id_marca" required>
-                            <option value="" disabled selected>Seleccione</option>
-                            {% for marca in marcas %}
-                                <option value="{{ marca.id_marca }}">{{ marca.descripcion }}</option>
-                            {% endfor %}
-                        </select>
-                    </div>
-                    <div class="col-md-3">
-                        <label for="id_modelo" class="form-label">Modelo</label>
-                        <select class="form-select" id="id_modelo" name="id_modelo" required>
-                            <option value="" disabled selected>Seleccione</option>
-                            {% for modelo in modelos %}
-                                <option value="{{ modelo.id_modelo }}">{{ modelo.descripcion }}</option>
-                            {% endfor %}
-                        </select>
-                    </div>
-                    <div class="col-md-3">
-                        <label for="id_tecnologia" class="form-label">Tecnología de Conexión</label>
-                        <select class="form-select" id="id_tecnologia" name="id_tecnologia" required>
-                            <option value="" disabled selected>Seleccione</option>
-                            {% for tec in tecnologias %}
-                                <option value="{{ tec.id_tecnologia }}">{{ tec.descripcion }}</option>
-                            {% endfor %}
-                        </select>
-                    </div>
+        <div class="col-md-2">
+            <select name="id_marca" class="form-select">
+                <option value="">-- Todas las marcas --</option>
+                {% for marca in marcas %}
+                    <option value="{{ marca.id_marca }}"
+                        {% if request.args.get('id_marca')|int == marca.id_marca %}selected{% endif %}>
+                        {{ marca.descripcion }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
 
-                    <div class="col-md-3">
-                        <label for="estado" class="form-label">Estado</label>
-                        <select class="form-select" id="estado" name="estado" required>
-                            <option value="" disabled selected>Seleccione</option>
-                            {% for estado in estados_equipo %}
-                                <option value="{{ estado }}">{{ estado }}</option>
-                            {% endfor %}
-                        </select>
-                    </div>
-                    
-                    <div class="col-md-12 d-flex justify-content-end">
-                        <button type="submit" class="btn btn-primary w-25" style="background-color: #007bff;">GUARDAR EQUIPO</button>
+        <div class="col-md-2">
+            <select name="id_modelo" class="form-select">
+                <option value="">-- Todos los modelos --</option>
+                {% for modelo in modelos %}
+                    <option value="{{ modelo.id_modelo }}"
+                        {% if request.args.get('id_modelo')|int == modelo.id_modelo %}selected{% endif %}>
+                        {{ modelo.descripcion }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="col-md-2">
+            <select name="estado" class="form-select">
+                <option value="">-- Todos los estados --</option>
+                {% for est in estados_equipo %}
+                    <option value="{{ est }}"
+                        {% if request.args.get('estado') == est %}selected{% endif %}>
+                        {{ est }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="col-md-1 d-flex align-items-end">
+            <button class="btn btn-primary w-100">Buscar</button>
+        </div>
+
+    </form>
+
+    <!-- TABLA -->
+    <div class="table-responsive">
+        <table class="table table-striped table-hover mt-3">
+            <thead class="table-dark">
+                <tr>
+                    <th>ID</th>
+                    <th>No. Serie</th>
+                    <th>Descripción</th>
+                    <th>Tipo</th>
+                    <th>Marca</th>
+                    <th>Modelo</th>
+                    <th>Tecnología</th>
+                    <th>Estado</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for equipo in equipos %}
+                <tr>
+                    <td>{{ equipo.id_equipo }}</td>
+                    <td>{{ equipo.numero_serial }}</td>
+                    <td>{{ equipo.descripcion }}</td>
+                    <td>{{ equipo.nombre_tipo }}</td>
+                    <td>{{ equipo.nombre_marca }}</td>
+                    <td>{{ equipo.nombre_modelo }}</td>
+                    <td>{{ equipo.nombre_tecnologia }}</td>
+
+                    <td>
+                        <span class="badge bg-{{ 'success' if equipo.estado=='Disponible' else 'warning' if equipo.estado=='Prestado' else 'danger' }}">
+                            {{ equipo.estado }}
+                        </span>
+                    </td>
+
+                    <td>
+                        <button class="btn btn-sm btn-warning" data-bs-toggle="modal"
+                                data-bs-target="#editModal{{ equipo.id_equipo }}">Editar</button>
+
+                        <button class="btn btn-sm btn-danger" data-bs-toggle="modal"
+                                data-bs-target="#deleteModal{{ equipo.id_equipo }}">Borrar</button>
+                    </td>
+                </tr>
+
+                <!-- MODAL EDITAR -->
+                <div class="modal fade" id="editModal{{ equipo.id_equipo }}">
+                    <div class="modal-dialog modal-lg">
+                        <div class="modal-content">
+
+                            <div class="modal-header">
+                                <h5 class="modal-title">Editar Equipo #{{ equipo.id_equipo }}</h5>
+                                <button class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+
+                            <form method="POST" action="{{ url_for('actualizar_equipo', id_equipo=equipo.id_equipo) }}">
+                                <div class="modal-body row g-3">
+
+                                    <div class="col-md-4">
+                                        <label class="form-label">No. de Serie</label>
+                                        <input type="text" class="form-control" name="no_serie"
+                                               value="{{ equipo.numero_serial }}" required>
+                                    </div>
+
+                                    <div class="col-md-8">
+                                        <label class="form-label">Descripción</label>
+                                        <input type="text" class="form-control" name="descripcion"
+                                               value="{{ equipo.descripcion }}" required>
+                                    </div>
+
+                                    <div class="col-md-6">
+                                        <label class="form-label">Tipo</label>
+                                        <select class="form-select" name="id_tipo_equipo" required>
+                                            {% for tipo in tipos %}
+                                                <option value="{{ tipo.id_tipo_equipo }}"
+                                                    {% if tipo.id_tipo_equipo == equipo.id_tipo_equipo %}selected{% endif %}>
+                                                    {{ tipo.descripcion }}
+                                                </option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+
+                                    <div class="col-md-6">
+                                        <label class="form-label">Marca</label>
+                                        <select class="form-select" name="id_marca" required>
+                                            {% for marca in marcas %}
+                                                <option value="{{ marca.id_marca }}"
+                                                    {% if marca.id_marca == equipo.id_marca %}selected{% endif %}>
+                                                    {{ marca.descripcion }}
+                                                </option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+
+                                    <div class="col-md-6">
+                                        <label class="form-label">Modelo</label>
+                                        <select class="form-select" name="id_modelo" required>
+                                            {% for modelo in modelos %}
+                                                <option value="{{ modelo.id_modelo }}"
+                                                    {% if modelo.id_modelo == equipo.id_modelo %}selected{% endif %}>
+                                                    {{ modelo.descripcion }}
+                                                </option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+
+                                    <div class="col-md-6">
+                                        <label class="form-label">Tecnología</label>
+                                        <select class="form-select" name="id_tecnologia" required>
+                                            {% for tec in tecnologias %}
+                                                <option value="{{ tec.id_tecnologia }}"
+                                                    {% if tec.id_tecnologia == equipo.id_tecnologia %}selected{% endif %}>
+                                                    {{ tec.descripcion }}
+                                                </option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+
+                                    <div class="col-md-6">
+                                        <label class="form-label">Estado</label>
+                                        <select class="form-select" name="estado" required>
+                                            {% for est in estados_equipo %}
+                                                <option value="{{ est }}"
+                                                    {% if est == equipo.estado %}selected{% endif %}>
+                                                    {{ est }}
+                                                </option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+
+                                </div>
+
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                                    <button class="btn btn-primary">Guardar Cambios</button>
+                                </div>
+
+                            </form>
+
+                        </div>
                     </div>
                 </div>
-            </form>
-        </div>
 
-        <h4>Listado de Equipos</h4>
-        <!-- Barra de búsqueda -->
-<form method="GET" action="{{ url_for('crud_equipos') }}" class="row g-3 mb-4">
-    <div class="col-md-4">
-        <input type="text" name="buscar" class="form-control" placeholder="Buscar por descripción o número de serie..." value="{{ request.args.get('buscar', '') }}">
-    </div>
-    <div class="col-md-2">
-        <select name="id_tipo_equipo" class="form-select">
-            <option value="">-- Todos los tipos --</option>
-            {% for tipo in tipos %}
-                <option value="{{ tipo.id_tipo_equipo }}" {% if request.args.get('id_tipo_equipo')|int == tipo.id_tipo_equipo %}selected{% endif %}>
-                    {{ tipo.descripcion }}
-                </option>
-            {% endfor %}
-        </select>
-    </div>
-    <div class="col-md-2">
-        <select name="id_marca" class="form-select">
-            <option value="">-- Todas las marcas --</option>
-            {% for marca in marcas %}
-                <option value="{{ marca.id_marca }}" {% if request.args.get('id_marca')|int == marca.id_marca %}selected{% endif %}>
-                    {{ marca.descripcion }}
-                </option>
-            {% endfor %}
-        </select>
-    </div>
-    <div class="col-md-2">
-        <select name="id_modelo" class="form-select">
-            <option value="">-- Todos los modelos --</option>
-            {% for modelo in modelos %}
-                <option value="{{ modelo.id_modelo }}" {% if request.args.get('id_modelo')|int == modelo.id_modelo %}selected{% endif %}>
-                    {{ modelo.descripcion }}
-                </option>
-            {% endfor %}
-        </select>
-    </div>
-    <div class="col-md-2">
-        <select name="estado" class="form-select">
-            <option value="">-- Todos los estados --</option>
-            {% for est in estados_equipo %}
-                <option value="{{ est }}" {% if request.args.get('estado') == est %}selected{% endif %}>{{ est }}</option>
-            {% endfor %}
-        </select>
-    </div>
-    <div class="col-md-1 d-flex align-items-end">
-        <button type="submit" class="btn btn-outline-primary w-100" style="background-color: #007bff; color: white;">Buscar</button>
-    </div>
-</form>
-        <div class="table-responsive">
-            <table class="table table-striped table-hover mt-3">
-                <thead class="table-dark" style="background-color: #004aad;">
-                    <tr>
-                        <th>ID</th>
-                        <th>No. Serie</th>
-                        <th>Descripción</th>
-                        <th>Tipo</th>
-                        <th>Marca</th>
-                        <th>Modelo</th>
-                        <th>Tecnología</th>
-                        <th>Estado</th>
-                        <th>Acciones</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for equipo in equipos %}
-                    <tr>
-                        <td>{{ equipo.id_equipo }}</td>
-                        <td>{{ equipo.no_serie }}</td>
-                        <td>{{ equipo.descripcion }}</td>
-                        <td>{{ equipo.nombre_tipo }}</td>
-                        <td>{{ equipo.nombre_marca }}</td>
-                        <td>{{ equipo.nombre_modelo }}</td>
-                        <td>{{ equipo.nombre_tecnologia }}</td>
-                        <td><span class="badge bg-{{ 'success' if equipo.estado == 'Disponible' else 'warning' if equipo.estado == 'En Alquiler' else 'danger' }}">{{ equipo.estado }}</span></td>
-                        <td>
-                            <button type="button" class="btn btn-sm btn-warning me-2" data-bs-toggle="modal" data-bs-target="#editModal{{ equipo.id_equipo }}">
-                                Editar
-                            </button>
-                            <button type="button" class="btn btn-sm btn-danger" data-bs-toggle="modal" data-bs-target="#deleteModal{{ equipo.id_equipo }}">
-                                Borrar
-                            </button>
-                        </td>
-                    </tr>
+                <!-- MODAL BORRAR -->
+                <div class="modal fade" id="deleteModal{{ equipo.id_equipo }}">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
 
-                    <div class="modal fade" id="editModal{{ equipo.id_equipo }}" tabindex="-1" aria-labelledby="editModalLabel" aria-hidden="true">
-                        <div class="modal-dialog modal-lg">
-                            <div class="modal-content">
-                                <div class="modal-header">
-                                    <h5 class="modal-title" id="editModalLabel">Editar Equipo #{{ equipo.id_equipo }}</h5>
-                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                                </div>
-                                <form method="POST" action="{{ url_for('actualizar_equipo', id_equipo=equipo.id_equipo) }}">
-                                    <div class="modal-body row g-3">
-                                        <div class="col-md-4">
-                                            <label for="edit_no_serie" class="form-label">No. de Serie</label>
-                                            <input type="text" class="form-control" id="edit_no_serie" name="no_serie" value="{{ equipo.no_serie }}" required>
-                                        </div>
-                                        <div class="col-md-8">
-                                            <label for="edit_descripcion" class="form-label">Descripción</label>
-                                            <input type="text" class="form-control" id="edit_descripcion" name="descripcion" value="{{ equipo.descripcion }}" required>
-                                        </div>
-                                        
-                                        <div class="col-md-6">
-                                            <label for="edit_id_tipo_equipo" class="form-label">Tipo de Equipo</label>
-                                            <select class="form-select" id="edit_id_tipo_equipo" name="id_tipo_equipo" required>
-                                                {% for tipo in tipos %}
-                                                    <option value="{{ tipo.id_tipo_equipo }}" {% if tipo.id_tipo_equipo == equipo.id_tipo_equipo %} selected {% endif %}>
-                                                        {{ tipo.descripcion }}
-                                                    </option>
-                                                {% endfor %}
-                                            </select>
-                                        </div>
-                                        
-                                        <div class="col-md-6">
-                                            <label for="edit_id_marca" class="form-label">Marca</label>
-                                            <select class="form-select" id="edit_id_marca" name="id_marca" required>
-                                                {% for marca in marcas %}
-                                                    <option value="{{ marca.id_marca }}" {% if marca.id_marca == equipo.id_marca %} selected {% endif %}>
-                                                        {{ marca.descripcion }}
-                                                    </option>
-                                                {% endfor %}
-                                            </select>
-                                        </div>
-                                        
-                                        <div class="col-md-6">
-                                            <label for="edit_id_modelo" class="form-label">Modelo</label>
-                                            <select class="form-select" id="edit_id_modelo" name="id_modelo" required>
-                                                {% for modelo in modelos %}
-                                                    <option value="{{ modelo.id_modelo }}" {% if modelo.id_modelo == equipo.id_modelo %} selected {% endif %}>
-                                                        {{ modelo.descripcion }}
-                                                    </option>
-                                                {% endfor %}
-                                            </select>
-                                        </div>
-                                        
-                                        <div class="col-md-6">
-                                            <label for="edit_id_tecnologia" class="form-label">Tecnología de Conexión</label>
-                                            <select class="form-select" id="edit_id_tecnologia" name="id_tecnologia" required>
-                                                {% for tec in tecnologias %}
-                                                    <option value="{{ tec.id_tecnologia }}" {% if tec.id_tecnologia == equipo.id_tecnologia %} selected {% endif %}>
-                                                        {{ tec.descripcion }}
-                                                    </option>
-                                                {% endfor %}
-                                            </select>
-                                        </div>
-                                        
-                                        <div class="col-md-6">
-                                            <label for="edit_estado" class="form-label">Estado</label>
-                                            <select class="form-select" id="edit_estado" name="estado" required>
-                                                {% for estado in estados_equipo %}
-                                                    <option value="{{ estado }}" {% if estado == equipo.estado %} selected {% endif %}>{{ estado }}</option>
-                                                {% endfor %}
-                                            </select>
-                                        </div>
+                            <div class="modal-header">
+                                <h5 class="modal-title">Confirmar Borrado</h5>
+                                <button class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
 
-                                    </div>
-                                    <div class="modal-footer">
-                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-                                        <button type="submit" class="btn btn-primary">Guardar Cambios</button>
-                                    </div>
+                            <div class="modal-body">
+                                ¿Eliminar el equipo <b>{{ equipo.descripcion }}</b> (ID: {{ equipo.id_equipo }})?
+                            </div>
+
+                            <div class="modal-footer">
+                                <button class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+
+                                <form method="POST" action="{{ url_for('borrar_equipo', id_equipo=equipo.id_equipo) }}">
+                                    <button class="btn btn-danger">Eliminar</button>
                                 </form>
                             </div>
-                        </div>
-                    </div>
 
-                    <div class="modal fade" id="deleteModal{{ equipo.id_equipo }}" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
-                        <div class="modal-dialog">
-                            <div class="modal-content">
-                                <div class="modal-header">
-                                    <h5 class="modal-title" id="deleteModalLabel">Confirmar Borrado</h5>
-                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                                </div>
-                                <div class="modal-body">
-                                    ¿Estás seguro de que quieres eliminar el Equipo **{{ equipo.descripcion }}** (ID: {{ equipo.id_equipo }})?
-                                </div>
-                                <div class="modal-footer">
-                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">No, Cancelar</button>
-                                    <form method="POST" action="{{ url_for('borrar_equipo', id_equipo=equipo.id_equipo) }}">
-                                        <button type="submit" class="btn btn-danger">Sí, Borrar</button>
-                                    </form>
-                                </div>
-                            </div>
                         </div>
                     </div>
-                    
-                    {% endfor %}
-                </tbody>
-            </table>
+                </div>
+
+                {% endfor %}
+            </tbody>
+
+        </table>
+    </div>
+
+    {% if not equipos %}
+        <p class="text-center text-muted">No hay Equipos registrados.</p>
+    {% endif %}
+
+</main>
+
+<!-- FOOTER -->
+<footer>
+    <div class="footer-content">
+        <div class="footer-section">
+            <h4><i class="fas fa-info-circle"></i> Acerca de</h4>
+            <p>Sistema integral de gestión de equipos audiovisuales.</p>
         </div>
-        
-        {% if not equipos %}
-            <p class="text-center text-muted">No hay Equipos registrados.</p>
-        {% endif %}
 
-    </main>
+        <div class="footer-section">
+            <h4><i class="fas fa-link"></i> Enlaces</h4>
+            <ul class="footer-links">
+                <li><a href="#"><i class="fas fa-angle-right"></i> Inicio</a></li>
+                <li><a href="#"><i class="fas fa-angle-right"></i> Reportes</a></li>
+                <li><a href="#"><i class="fas fa-angle-right"></i> Ayuda</a></li>
+                <li><a href="#"><i class="fas fa-angle-right"></i> Configuración</a></li>
+            </ul>
+        </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+        <div class="footer-section">
+            <h4><i class="fas fa-envelope"></i> Contacto</h4>
+            <ul class="footer-links">
+                <li><i class="fas fa-phone"></i> +1 (809) 555-1234</li>
+                <li><i class="fas fa-envelope"></i> info@audiovisuales.com</li>
+                <li><i class="fas fa-map-marker-alt"></i> Santo Domingo, RD</li>
+                <li><i class="fas fa-clock"></i> Lun-Vie: 8AM-6PM</li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="footer-bottom">
+        <p>&copy; 2025 Sistema de Gestión de Audiovisuales. Todos los derechos reservados.</p>
+    </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
 </body>
 </html>

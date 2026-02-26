@@ -1,0 +1,49 @@
+{% extends "base_cliente.html" %}
+{% block title %}Equipos Disponibles{% endblock %}
+
+{% block content %}
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>Equipos disponibles</h2>
+    <a class="btn btn-secondary" href="{{ url_for('menu_cliente') }}">Volver</a>
+  </div>
+
+  {% if equipos %}
+    <div class="table-responsive">
+      <table class="table table-hover align-middle">
+        <thead class="table-light">
+          <tr>
+            <th>#</th>
+            <th>N° Serie</th>
+            <th>Descripción</th>
+            <th>Tipo</th>
+            <th>Marca</th>
+            <th>Modelo</th>
+            <th>Acción</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for e in equipos %}
+            <tr>
+              <td>{{ loop.index }}</td>
+              <td>{{ e.no_serie }}</td>
+              <td>{{ e.descripcion }}</td>
+              <td>{{ e.nombre_tipo if e.nombre_tipo is defined else e.id_tipo_equipo }}</td>
+              <td>{{ e.nombre_marca if e.nombre_marca is defined else e.id_marca }}</td>
+              <td>{{ e.nombre_modelo if e.nombre_modelo is defined else e.id_modelo }}</td>
+              <td>
+                <form method="post" action="{{ url_for('solicitar_prestamo', id_equipo=e.id_equipo) }}" style="display:inline;">
+                  <button type="submit" class="btn btn-primary btn-sm"
+                    onclick="return confirm('Confirmar solicitud de préstamo para este equipo?')">
+                    Solicitar
+                  </button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="alert alert-info">No hay equipos disponibles en este momento.</div>
+  {% endif %}
+{% endblock %}

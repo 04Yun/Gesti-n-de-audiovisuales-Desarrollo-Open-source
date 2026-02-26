@@ -25,12 +25,10 @@
         </div>
     <nav class="top-nav">
         <ul>
-            <li><a href="#">Ver Inventario Disponible</a></li>
-            <li><a href="#">Mis Préstamos Activos</a></li>
-            <li><a href="#">Historial de Préstamos</a></li>
-            <li><a href="#">Solicitar Préstamo</a></li>
-            <li><a href="#">Devolver Equipo</a></li>
-            <li><a href="#">Mi Cuenta</a></li>
+    <li><a href="{{ url_for('equipos_disponibles_cliente') }}">Ver Inventario Disponible</a></li>
+    <li><a href="{{ url_for('mis_prestamos') }}">Mis Préstamos Activos</a></li>
+    <li><a href="{{ url_for('historial_prestamos') }}">Historial de Préstamos</a></li>
+    <li><a href="{{ url_for('equipos_disponibles_cliente') }}">Solicitar Préstamo</a></li>
         </ul>
     </nav>
     <div class="container mt-3">
@@ -65,34 +63,47 @@
                 </div>
             </div>
 
-            <!-- Acciones Rápidas -->
-            <div class="quick-actions">
-                <h3>Acciones Rápidas</h3>
-                <div class="action-buttons">
-                    <a href="#" class="action-btn">
-                        <i class="fas fa-plus-circle"></i>
-                        <span>Solicitar Préstamo</span>
-                    </a>
-                    <a href="#" class="action-btn">
-                        <i class="fas fa-undo-alt"></i>
-                        <span>Devolver Equipo</span>
-                    </a>
-                    <a href="#" class="action-btn">
-                        <i class="fas fa-search"></i>
-                        <span>Buscar Equipos</span>
-                    </a>
-                    <a href="#" class="action-btn">
-                        <i class="fas fa-clipboard-list"></i>
-                        <span>Ver Historial</span>
-                    </a>
-                </div>
-            </div>
-    <!-- Mis Préstamos Activos -->
-            <div class="my-loans">
-                <h3><i class="fas fa-list"></i> Mis Préstamos Activos</h3>
-                
-            </div>
-
+<!-- Mis Préstamos Activos -->
+<div class="my-loans">
+    <h3><i class="fas fa-list"></i> Mis Préstamos Activos</h3>
+    
+    {% if prestamos %}
+    <table class="table table-bordered table-hover">
+        <thead class="table-light">
+            <tr>
+                <th>#</th>
+                <th>Equipo</th>
+                <th>Serial</th>
+                <th>Fecha de Préstamo</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for p in prestamos %}
+            <tr>
+                <td>{{ loop.index }}</td>
+                <td>{{ p.equipo_nombre }}</td>
+                <td>{{ p.numero_serial }}</td>
+                <td>{{ p.fecha_prestamo }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    <div class="text-center mt-3">
+        <a href="{{ url_for('historial_prestamos') }}" class="btn btn-dark">
+            <i class="fas fa-history"></i> Ver historial completo
+        </a>
+    </div>
+    {% else %}
+    <div class="alert alert-info">
+        <i class="fas fa-info-circle"></i> No tienes préstamos activos en este momento.
+    </div>
+    <div class="text-center mt-3">
+        <a href="{{ url_for('equipos_disponibles_cliente') }}" class="btn btn-primary">
+            <i class="fas fa-plus-circle"></i> Solicitar un préstamo
+        </a>
+    </div>
+    {% endif %}
+</div>
             <!-- Información adicional -->
             <div class="quick-actions">
                 <h3><i class="fas fa-info-circle"></i> Información Importante</h3>

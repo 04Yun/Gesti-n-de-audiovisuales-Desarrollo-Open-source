@@ -1,0 +1,62 @@
+{% extends "base_cliente.html" %}
+{% block title %}Mis Préstamos{% endblock %}
+
+{% block content %}
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>Mis préstamos activos</h2>
+    <a class="btn btn-secondary" href="{{ url_for('menu_cliente') }}">Volver</a>
+  </div>
+
+  {% if prestamos %}
+    <div class="table-responsive">
+      <table class="table table-bordered align-middle">
+        <thead class="table-light">
+          <tr>
+            <th>#</th>
+            <th>Equipo</th>
+            <th>N° Serie</th>
+            <th>Fecha préstamo</th>
+            <th>Fecha devolución</th>
+            <th>Estado</th>
+            <th>Comentario</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          {% for p in prestamos %}
+          <tr>
+            <td>{{ loop.index }}</td>
+
+            <td>{{ p.equipo_nombre if p.equipo_nombre is defined else p.id_equipo }}</td>
+
+            <td>{{ p.numero_serial if p.numero_serial is defined else '-' }}</td>
+
+            <td>{{ p.fecha_prestamo }}</td>
+
+            <td>{{ p.fecha_devolucion if p.fecha_devolucion else '-' }}</td>
+
+            <td>{{ p.estado }}</td>
+
+            <td>{{ p.comentario if p.comentario else '-' }}</td>
+
+            <td>
+              {% if p.estado == 'Prestado' %}
+              <form action="{{ url_for('devolver_equipo', id_prestamo=p.id_prestamo) }}" method="POST">
+                <button class="btn btn-success btn-sm">Devolver</button>
+              </form>
+              {% else %}
+                <span class="badge bg-secondary">Sin acciones</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+
+      </table>
+    </div>
+  {% else %}
+    <div class="alert alert-info">No tienes préstamos activos.</div>
+  {% endif %}
+
+{% endblock %}
